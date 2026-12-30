@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,334 +7,79 @@
     <title>Kamera Timestamp & Lokasi GPS</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-        }
-        body {
-            background-color: #000;
-            color: #fff;
-            overflow: hidden;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-        #camera-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            max-width: 520px;
-            background: #111;
-            overflow: hidden;
-        }
-        video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            background: #000;
-        }
-        video.mirror {
-            transform: scaleX(-1);
-        }
-        #overlay-card {
-            position: absolute;
-            bottom: 130px;
-            left: 8px;
-            right: 8px;
-            background: rgba(15, 15, 15, 0.88);
-            backdrop-filter: blur(10px);
-            border-radius: 14px;
-            padding: 10px;
-            display: flex;
-            gap: 10px;
-            align-items: flex-start;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.75);
-            border: 1px solid rgba(255,255,255,0.14);
-            z-index: 10;
-        }
-        #map-container {
-            width: 112px;
-            min-width: 112px;
-            height: 122px;
-            border-radius: 10px;
-            overflow: hidden;
-            background: #2a2a2a;
-            position: relative;
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-        #map {
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-        }
-        #info-container {
-            flex: 1;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-        }
-        #location-title {
-            font-size: 13.5px;
-            font-weight: 700;
-            color: #ffffff;
-            margin-bottom: 4px;
-            line-height: 1.25;
-            word-wrap: break-word;
-            white-space: normal;
-        }
-        #address-detail {
-            font-size: 10.5px;
-            color: #c8c8c8;
-            line-height: 1.3;
-            margin-bottom: 3px;
-            word-wrap: break-word;
-            white-space: normal;
-        }
-        #coordinates {
-            font-size: 10.5px;
-            color: #c8c8c8;
-            font-family: monospace;
-            line-height: 1.25;
-            margin-bottom: 2px;
-            word-wrap: break-word;
-            white-space: normal;
-        }
-        #date-time {
-            font-size: 11px;
-            color: #e0e0e0;
-            margin-bottom: 2px;
-            line-height: 1.25;
-        }
-        #note {
-            font-size: 10px;
-            color: #a0a0a0;
-            line-height: 1.2;
-        }
-        #controls-top {
-            position: absolute;
-            top: 18px;
-            left: 14px;
-            right: 14px;
-            display: flex;
-            gap: 8px;
-            justify-content: flex-start;
-            z-index: 10;
-        }
-        #controls-center {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
-        }
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(0, 0, 0, 0.65);
-            color: white;
-            border: 1px solid rgba(255,255,255,0.25);
-            padding: 8px 14px;
-            border-radius: 50px;
-            font-size: 12.5px;
-            font-weight: 500;
-            cursor: pointer;
-            backdrop-filter: blur(6px);
-            transition: 0.2s;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-        }
-        .btn svg {
-            width: 16px;
-            height: 16px;
-            fill: currentColor;
-            flex-shrink: 0;
-        }
-        .btn:active {
-            transform: scale(0.95);
-        }
-        .btn.active {
-            background: #2563eb;
-            border-color: #3b82f6;
-            font-weight: 600;
-        }
-        #btn-settings {
-            padding: 8px 10px;
-        }
-        #btn-capture {
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            border-color: #3b82f6;
-            font-weight: 600;
-            padding: 14px 30px;
-            font-size: 16px;
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.55);
-        }
-        #btn-capture svg {
-            width: 20px;
-            height: 20px;
-        }
-        #status-msg {
-            position: absolute;
-            top: 78px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.8);
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 12px;
-            text-align: center;
-            z-index: 10;
-            display: none;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        #settings-panel {
-            position: absolute;
-            top: 60px;
-            left: 14px;
-            right: 14px;
-            background: rgba(20, 20, 20, 0.96);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 14px;
-            padding: 12px;
-            z-index: 40;
-            display: none;
-            max-height: 65vh;
-            overflow-y: auto;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-        }
-        #settings-panel.active {
-            display: block;
-        }
-        .setting-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            font-size: 12px;
-            gap: 8px;
-        }
-        .setting-row label {
-            color: #e0e0e0;
-            flex: 1;
-        }
-        .setting-row input[type="text"],
-        .setting-row select,
-        .setting-row input[type="number"],
-        .setting-row input[type="datetime-local"] {
-            background: #2a2a2a;
-            color: #fff;
-            border: 1px solid #444;
-            border-radius: 6px;
-            padding: 5px 8px;
-            font-size: 12px;
-            width: 140px;
-        }
-        .setting-row input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            accent-color: #3b82f6;
-        }
-        .panel-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: #3b82f6;
-            margin-bottom: 10px;
-            text-align: center;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background: #000; color: #fff; overflow: hidden; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        #camera-container { position: relative; width: 100%; height: 100%; max-width: 520px; background: #111; overflow: hidden; }
+        video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+        video.mirror { transform: scaleX(-1); }
+        #overlay-card { position: absolute; bottom: 130px; left: 8px; right: 8px; background: rgba(15,15,15,0.88); backdrop-filter: blur(10px); border-radius: 14px; padding: 10px; display: flex; gap: 10px; align-items: flex-start; box-shadow: 0 6px 20px rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.14); z-index: 10; }
+        #map-container { width: 112px; min-width: 112px; height: 122px; border-radius: 10px; overflow: hidden; background: #2a2a2a; position: relative; border: 1px solid rgba(255,255,255,0.2); }
+        #map { width: 100%; height: 100%; z-index: 1; }
+        #info-container { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; }
+        #location-title { font-size: 13.5px; font-weight: 700; color: #fff; margin-bottom: 4px; line-height: 1.25; word-wrap: break-word; }
+        #address-detail { font-size: 10.5px; color: #c8c8c8; line-height: 1.3; margin-bottom: 3px; word-wrap: break-word; }
+        #coordinates { font-size: 10.5px; color: #c8c8c8; font-family: monospace; line-height: 1.25; margin-bottom: 2px; }
+        #date-time { font-size: 11px; color: #e0e0e0; margin-bottom: 2px; line-height: 1.25; }
+        #note { font-size: 10px; color: #a0a0a0; line-height: 1.2; }
+        #accuracy-badge { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.7); padding: 4px 10px; border-radius: 12px; font-size: 11px; color: #4ade80; border: 1px solid rgba(74,222,128,0.4); z-index: 20; display: none; }
+        #controls-top { position: absolute; top: 18px; left: 14px; right: 14px; display: flex; gap: 8px; justify-content: flex-start; z-index: 10; }
+        #controls-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); display: flex; justify-content: center; align-items: center; z-index: 10; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.65); color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 8px 14px; border-radius: 50px; font-size: 12.5px; font-weight: 500; cursor: pointer; backdrop-filter: blur(6px); transition: 0.2s; }
+        .btn:active { transform: scale(0.95); }
+        .btn.active { background: #2563eb; border-color: #3b82f6; font-weight: 600; }
+        #btn-settings { padding: 8px 10px; }
+        #btn-capture { background: linear-gradient(135deg,#2563eb,#1d4ed8); border-color: #3b82f6; font-weight: 600; padding: 14px 30px; font-size: 16px; box-shadow: 0 6px 16px rgba(37,99,235,0.55); }
+        #status-msg { position: absolute; top: 78px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 8px 16px; border-radius: 20px; font-size: 12px; text-align: center; z-index: 10; display: none; }
+        #settings-panel { position: absolute; top: 60px; left: 14px; right: 14px; background: rgba(20,20,20,0.96); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 12px; z-index: 40; display: none; max-height: 65vh; overflow-y: auto; }
+        #settings-panel.active { display: block; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; gap: 8px; }
+        .setting-row label { color: #e0e0e0; flex: 1; }
+        .setting-row input[type="text"], .setting-row select, .setting-row input[type="number"], .setting-row input[type="datetime-local"] { background: #2a2a2a; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 5px 8px; font-size: 12px; width: 140px; }
+        .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #3b82f6; }
+        .panel-title { font-size: 13px; font-weight: 700; color: #3b82f6; margin-bottom: 10px; text-align: center; }
     </style>
 </head>
 <body>
-
 <div id="camera-container">
     <video id="video" autoplay playsinline muted></video>
     <div id="status-msg">Menyiapkan kamera & lokasi...</div>
+    <div id="accuracy-badge">Akurasi: ± -- m</div>
 
     <div id="controls-top">
-        <button class="btn active" id="btn-back">
-            <svg viewBox="0 0 24 24"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
-            Kamera Belakang
-        </button>
-        <button class="btn" id="btn-front">
-            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-            Kamera Depan
-        </button>
-        <button class="btn" id="btn-settings" title="Pengaturan">
-            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-        </button>
+        <button class="btn active" id="btn-back">Kamera Belakang</button>
+        <button class="btn" id="btn-front">Kamera Depan</button>
+        <button class="btn" id="btn-settings">⚙</button>
     </div>
 
     <div id="settings-panel">
         <div class="panel-title">Pengaturan Timestamp & Catatan</div>
-
-        <div class="setting-row">
-            <label>Tampilkan Jam</label>
-            <input type="checkbox" id="cfg-show-time" checked>
-        </div>
-        <div class="setting-row">
-            <label>Tampilkan Tanggal</label>
-            <input type="checkbox" id="cfg-show-date" checked>
-        </div>
-        <div class="setting-row">
-            <label>Mode Jam</label>
+        <div class="setting-row"><label>Tampilkan Jam</label><input type="checkbox" id="cfg-show-time" checked></div>
+        <div class="setting-row"><label>Tampilkan Tanggal</label><input type="checkbox" id="cfg-show-date" checked></div>
+        <div class="setting-row"><label>Mode Jam</label>
             <select id="cfg-time-mode">
                 <option value="normal">Normal (Real-time)</option>
                 <option value="custom">Custom (Manual)</option>
             </select>
         </div>
         <div class="setting-row" id="row-custom-datetime" style="display:none;">
-            <label>Jam & Tanggal Custom</label>
-            <input type="datetime-local" id="cfg-custom-datetime" step="1">
+            <label>Jam & Tanggal Custom</label><input type="datetime-local" id="cfg-custom-datetime" step="1">
         </div>
-        <div class="setting-row">
-            <label>Format Jam</label>
+        <div class="setting-row"><label>Format Jam</label>
             <select id="cfg-time-format">
                 <option value="24">24 Jam (WIB)</option>
                 <option value="12">12 Jam (AM/PM)</option>
             </select>
         </div>
-        <div class="setting-row">
-            <label>Koreksi Jam (menit)</label>
-            <input type="number" id="cfg-time-offset" value="0" step="1">
-        </div>
-        <div class="setting-row">
-            <label>Tampilkan Catatan</label>
-            <input type="checkbox" id="cfg-show-note" checked>
-        </div>
-        <div class="setting-row">
-            <label>Teks Catatan</label>
-            <input type="text" id="cfg-note-text" value="Catatan: Diambil dengan Kamera GPS">
-        </div>
-        <div class="setting-row">
-            <label>Tampilkan Alamat</label>
-            <input type="checkbox" id="cfg-show-address" checked>
-        </div>
-        <div class="setting-row">
-            <label>Tampilkan Koordinat</label>
-            <input type="checkbox" id="cfg-show-coords" checked>
-        </div>
-        <div class="setting-row">
-            <label>Tampilkan Peta</label>
-            <input type="checkbox" id="cfg-show-map" checked>
-        </div>
+        <div class="setting-row"><label>Koreksi Jam (menit)</label><input type="number" id="cfg-time-offset" value="0"></div>
+        <div class="setting-row"><label>Tampilkan Catatan</label><input type="checkbox" id="cfg-show-note" checked></div>
+        <div class="setting-row"><label>Teks Catatan</label><input type="text" id="cfg-note-text" value="Catatan: Diambil dengan Kamera GPS"></div>
+        <div class="setting-row"><label>Tampilkan Koordinat</label><input type="checkbox" id="cfg-show-coords" checked></div>
     </div>
 
-    <div id="controls-center">
-        <button class="btn" id="btn-capture">
-            <svg viewBox="0 0 24 24"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
-            Ambil Foto
-        </button>
-    </div>
+    <div id="controls-center"><button class="btn" id="btn-capture">Ambil Foto</button></div>
 
     <div id="overlay-card">
-        <div id="map-container">
-            <div id="map"></div>
-        </div>
+        <div id="map-container"><div id="map"></div></div>
         <div id="info-container">
             <div id="location-title">Mencari lokasi...</div>
             <div id="address-detail">Menunggu alamat...</div>
@@ -342,15 +88,17 @@
             <div id="note">Catatan: Diambil dengan Kamera GPS</div>
         </div>
     </div>
-
-    <canvas id="canvas" style="display: none;"></canvas>
+    <canvas id="canvas" style="display:none;"></canvas>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+    const MAPBOX_TOKEN = 'pk.eyJ1IjoiZnJlZXJlc3RhcGkiLCJhIjoiY215YXJ1eWJ5MDQ5ZjJ6bnZjbDdvd3kybiJ9.Wb4rh5CKmjOKHf12w4EIyg';
+
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const statusMsg = document.getElementById('status-msg');
+    const accuracyBadge = document.getElementById('accuracy-badge');
     const locationTitle = document.getElementById('location-title');
     const dateTimeEl = document.getElementById('date-time');
     const addressDetail = document.getElementById('address-detail');
@@ -361,7 +109,6 @@
     const btnCapture = document.getElementById('btn-capture');
     const btnSettings = document.getElementById('btn-settings');
     const settingsPanel = document.getElementById('settings-panel');
-    const mapContainer = document.getElementById('map-container');
 
     const cfgShowTime = document.getElementById('cfg-show-time');
     const cfgShowDate = document.getElementById('cfg-show-date');
@@ -372,53 +119,36 @@
     const cfgTimeOffset = document.getElementById('cfg-time-offset');
     const cfgShowNote = document.getElementById('cfg-show-note');
     const cfgNoteText = document.getElementById('cfg-note-text');
-    const cfgShowAddress = document.getElementById('cfg-show-address');
     const cfgShowCoords = document.getElementById('cfg-show-coords');
-    const cfgShowMap = document.getElementById('cfg-show-map');
 
     let currentStream = null;
     let facingMode = 'environment';
     let currentLat = null;
     let currentLon = null;
+    let currentAccuracy = null;
     let currentTimeStr = "";
     let currentDateStr = "";
     let locationWatchId = null;
+    let mapTileImg = null;
     let lastGeocodeLat = null;
     let lastGeocodeLon = null;
-    let mapTileImg = null;
-    let lastGeocodeInfo = null;
+    let lastOverpassTime = 0;
 
     let settings = {
-        showTime: true,
-        showDate: true,
-        timeMode: 'normal',
-        customDatetime: '',
-        timeFormat: '24',
-        timeOffset: 0,
-        showNote: true,
-        noteText: 'Catatan: Diambil dengan Kamera GPS',
-        showAddress: true,
-        showCoords: true,
-        showMap: true
+        showTime: true, showDate: true, timeMode: 'normal', customDatetime: '',
+        timeFormat: '24', timeOffset: 0, showNote: true,
+        noteText: 'Catatan: Diambil dengan Kamera GPS', showCoords: true
     };
-
     try {
         const saved = localStorage.getItem('camSettings');
         if (saved) settings = { ...settings, ...JSON.parse(saved) };
     } catch (e) {}
 
-    function saveSettings() {
-        try {
-            localStorage.setItem('camSettings', JSON.stringify(settings));
-        } catch (e) {}
-    }
-
+    function saveSettings() { try { localStorage.setItem('camSettings', JSON.stringify(settings)); } catch (e) {} }
     function nowLocalISO() {
-        const d = new Date();
-        const pad = n => String(n).padStart(2, '0');
+        const d = new Date(); const pad = n => String(n).padStart(2, '0');
         return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
-
     function applySettingsToUI() {
         cfgShowTime.checked = settings.showTime;
         cfgShowDate.checked = settings.showDate;
@@ -427,104 +157,35 @@
         cfgTimeOffset.value = settings.timeOffset;
         cfgShowNote.checked = settings.showNote;
         cfgNoteText.value = settings.noteText;
-        cfgShowAddress.checked = settings.showAddress;
         cfgShowCoords.checked = settings.showCoords;
-        cfgShowMap.checked = settings.showMap;
-
         if (settings.timeMode === 'custom') {
             rowCustomDatetime.style.display = 'flex';
-            if (!settings.customDatetime) {
-                settings.customDatetime = nowLocalISO();
-                saveSettings();
-            }
+            if (!settings.customDatetime) { settings.customDatetime = nowLocalISO(); saveSettings(); }
             cfgCustomDatetime.value = settings.customDatetime;
-        } else {
-            rowCustomDatetime.style.display = 'none';
-        }
-
+        } else { rowCustomDatetime.style.display = 'none'; }
         dateTimeEl.style.display = (settings.showTime || settings.showDate) ? 'block' : 'none';
         noteEl.style.display = settings.showNote ? 'block' : 'none';
         noteEl.innerText = settings.noteText;
-        addressDetail.style.display = settings.showAddress ? 'block' : 'none';
         coordinates.style.display = settings.showCoords ? 'block' : 'none';
-        mapContainer.style.display = settings.showMap ? 'block' : 'none';
     }
 
-    cfgShowTime.addEventListener('change', () => {
-        settings.showTime = cfgShowTime.checked;
-        saveSettings();
-        applySettingsToUI();
-        updateDateTime();
-    });
-    cfgShowDate.addEventListener('change', () => {
-        settings.showDate = cfgShowDate.checked;
-        saveSettings();
-        applySettingsToUI();
-        updateDateTime();
-    });
+    cfgShowTime.addEventListener('change', () => { settings.showTime = cfgShowTime.checked; saveSettings(); applySettingsToUI(); updateDateTime(); });
+    cfgShowDate.addEventListener('change', () => { settings.showDate = cfgShowDate.checked; saveSettings(); applySettingsToUI(); updateDateTime(); });
     cfgTimeMode.addEventListener('change', () => {
         settings.timeMode = cfgTimeMode.value;
-        if (settings.timeMode === 'custom' && !settings.customDatetime) {
-            settings.customDatetime = nowLocalISO();
-        }
-        saveSettings();
-        applySettingsToUI();
-        updateDateTime();
+        if (settings.timeMode === 'custom' && !settings.customDatetime) settings.customDatetime = nowLocalISO();
+        saveSettings(); applySettingsToUI(); updateDateTime();
     });
-    cfgCustomDatetime.addEventListener('input', () => {
-        settings.customDatetime = cfgCustomDatetime.value;
-        saveSettings();
-        updateDateTime();
-    });
-    cfgTimeFormat.addEventListener('change', () => {
-        settings.timeFormat = cfgTimeFormat.value;
-        saveSettings();
-        updateDateTime();
-    });
-    cfgTimeOffset.addEventListener('input', () => {
-        settings.timeOffset = parseInt(cfgTimeOffset.value) || 0;
-        saveSettings();
-        updateDateTime();
-    });
-    cfgShowNote.addEventListener('change', () => {
-        settings.showNote = cfgShowNote.checked;
-        saveSettings();
-        applySettingsToUI();
-    });
-    cfgNoteText.addEventListener('input', () => {
-        settings.noteText = cfgNoteText.value;
-        saveSettings();
-        applySettingsToUI();
-    });
-    cfgShowAddress.addEventListener('change', () => {
-        settings.showAddress = cfgShowAddress.checked;
-        saveSettings();
-        applySettingsToUI();
-    });
-    cfgShowCoords.addEventListener('change', () => {
-        settings.showCoords = cfgShowCoords.checked;
-        saveSettings();
-        applySettingsToUI();
-    });
-    cfgShowMap.addEventListener('change', () => {
-        settings.showMap = cfgShowMap.checked;
-        saveSettings();
-        applySettingsToUI();
-    });
+    cfgCustomDatetime.addEventListener('input', () => { settings.customDatetime = cfgCustomDatetime.value; saveSettings(); updateDateTime(); });
+    cfgTimeFormat.addEventListener('change', () => { settings.timeFormat = cfgTimeFormat.value; saveSettings(); updateDateTime(); });
+    cfgTimeOffset.addEventListener('input', () => { settings.timeOffset = parseInt(cfgTimeOffset.value) || 0; saveSettings(); updateDateTime(); });
+    cfgShowNote.addEventListener('change', () => { settings.showNote = cfgShowNote.checked; saveSettings(); applySettingsToUI(); });
+    cfgNoteText.addEventListener('input', () => { settings.noteText = cfgNoteText.value; saveSettings(); applySettingsToUI(); });
+    cfgShowCoords.addEventListener('change', () => { settings.showCoords = cfgShowCoords.checked; saveSettings(); applySettingsToUI(); });
+    btnSettings.addEventListener('click', () => settingsPanel.classList.toggle('active'));
 
-    btnSettings.addEventListener('click', () => {
-        settingsPanel.classList.toggle('active');
-    });
-
-    const map = L.map('map', {
-        zoomControl: false,
-        attributionControl: false
-    }).setView([-5.4514, 105.2685], 18);
-
-    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-        maxZoom: 20
-    }).addTo(map);
-
+    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([-5.4514, 105.2685], 19);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
     let marker = L.marker([-5.4514, 105.2685]).addTo(map);
 
     function latLonToTile(lat, lon, zoom) {
@@ -536,97 +197,57 @@
     }
 
     async function captureMapImage() {
-        if (currentLat === null || currentLon === null) {
-            mapTileImg = null;
-            return;
-        }
+        if (currentLat === null || currentLon === null) { mapTileImg = null; return; }
         try {
-            const zoom = 18;
-            const tileSize = 256;
-            const mapSizePx = 512;
+            const zoom = 19, tileSize = 256, mapSizePx = 512;
             const { x: fx, y: fy } = latLonToTile(currentLat, currentLon, zoom);
-            const centerPxX = fx * tileSize;
-            const centerPxY = fy * tileSize;
-
+            const centerPxX = fx * tileSize, centerPxY = fy * tileSize;
             const offCanvas = document.createElement('canvas');
-            offCanvas.width = mapSizePx;
-            offCanvas.height = mapSizePx;
+            offCanvas.width = mapSizePx; offCanvas.height = mapSizePx;
             const octx = offCanvas.getContext('2d');
-            octx.fillStyle = '#e5e3df';
-            octx.fillRect(0, 0, mapSizePx, mapSizePx);
-
+            octx.fillStyle = '#e5e3df'; octx.fillRect(0, 0, mapSizePx, mapSizePx);
             const scaleFactor = 2;
             const leftPx = centerPxX - (mapSizePx / scaleFactor) / 2;
             const topPx = centerPxY - (mapSizePx / scaleFactor) / 2;
-            const startTileX = Math.floor(leftPx / tileSize);
-            const startTileY = Math.floor(topPx / tileSize);
+            const startTileX = Math.floor(leftPx / tileSize), startTileY = Math.floor(topPx / tileSize);
             const endTileX = Math.floor((leftPx + mapSizePx / scaleFactor) / tileSize);
             const endTileY = Math.floor((topPx + mapSizePx / scaleFactor) / tileSize);
 
             const loadTile = (tx, ty) => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
-                img.src = `https://mt1.google.com/vt/lyrs=m&x=${tx}&y=${ty}&z=${zoom}`;
+                img.src = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
                 img.onload = () => resolve({ tx, ty, img });
                 img.onerror = () => resolve(null);
             });
-
             const promises = [];
-            for (let tx = startTileX; tx <= endTileX; tx++) {
-                for (let ty = startTileY; ty <= endTileY; ty++) {
-                    promises.push(loadTile(tx, ty));
-                }
-            }
+            for (let tx = startTileX; tx <= endTileX; tx++)
+                for (let ty = startTileY; ty <= endTileY; ty++) promises.push(loadTile(tx, ty));
             const tiles = await Promise.all(promises);
-
             for (const t of tiles) {
                 if (!t) continue;
                 const dx = (t.tx * tileSize - leftPx) * scaleFactor;
                 const dy = (t.ty * tileSize - topPx) * scaleFactor;
                 octx.drawImage(t.img, dx, dy, tileSize * scaleFactor, tileSize * scaleFactor);
             }
-
             const pinX = (centerPxX - leftPx) * scaleFactor;
             const pinY = (centerPxY - topPx) * scaleFactor;
-
-            octx.beginPath();
-            octx.arc(pinX, pinY, 28, 0, Math.PI * 2);
-            octx.fillStyle = 'rgba(234, 67, 53, 0.25)';
-            octx.fill();
-
-            octx.beginPath();
-            octx.arc(pinX, pinY - 10, 14, 0, Math.PI * 2);
-            octx.fillStyle = '#ea4335';
-            octx.fill();
-            octx.lineWidth = 4;
-            octx.strokeStyle = '#ffffff';
-            octx.stroke();
-
-            octx.beginPath();
-            octx.moveTo(pinX - 8, pinY - 2);
-            octx.lineTo(pinX, pinY + 16);
-            octx.lineTo(pinX + 8, pinY - 2);
-            octx.closePath();
-            octx.fillStyle = '#ea4335';
-            octx.fill();
-
-            octx.beginPath();
-            octx.arc(pinX, pinY - 10, 5, 0, Math.PI * 2);
-            octx.fillStyle = '#ffffff';
-            octx.fill();
-
+            octx.beginPath(); octx.arc(pinX, pinY, 28, 0, Math.PI * 2);
+            octx.fillStyle = 'rgba(234,67,53,0.25)'; octx.fill();
+            octx.beginPath(); octx.arc(pinX, pinY - 10, 14, 0, Math.PI * 2);
+            octx.fillStyle = '#ea4335'; octx.fill();
+            octx.lineWidth = 4; octx.strokeStyle = '#ffffff'; octx.stroke();
+            octx.beginPath(); octx.moveTo(pinX - 8, pinY - 2); octx.lineTo(pinX, pinY + 16); octx.lineTo(pinX + 8, pinY - 2); octx.closePath();
+            octx.fillStyle = '#ea4335'; octx.fill();
+            octx.beginPath(); octx.arc(pinX, pinY - 10, 5, 0, Math.PI * 2);
+            octx.fillStyle = '#ffffff'; octx.fill();
             mapTileImg = offCanvas;
-        } catch (e) {
-            mapTileImg = null;
-        }
+        } catch (e) { mapTileImg = null; }
     }
 
     function showStatus(msg, duration = 3000) {
-        statusMsg.innerText = msg;
-        statusMsg.style.display = 'block';
-        if (duration > 0) {
-            setTimeout(() => { statusMsg.style.display = 'none'; }, duration);
-        }
+        statusMsg.innerText = msg; statusMsg.style.display = 'block';
+        if (duration > 0) setTimeout(() => { statusMsg.style.display = 'none'; }, duration);
     }
 
     function updateDateTime() {
@@ -634,54 +255,34 @@
         if (settings.timeMode === 'custom' && settings.customDatetime) {
             now = new Date(settings.customDatetime);
             if (isNaN(now.getTime())) now = new Date();
-        } else {
-            now = new Date(Date.now() + settings.timeOffset * 60000);
-        }
-
-        const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        } else { now = new Date(Date.now() + settings.timeOffset * 60000); }
+        const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+        const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
         const namaHari = hari[now.getDay()];
         const tgl = String(now.getDate()).padStart(2, '0');
         const namaBulan = bulan[now.getMonth()];
         const tahun = now.getFullYear();
-
         let jam = now.getHours();
         const menit = String(now.getMinutes()).padStart(2, '0');
         const detik = String(now.getSeconds()).padStart(2, '0');
-
         if (settings.timeFormat === '12') {
-            const ampm = jam >= 12 ? 'PM' : 'AM';
-            jam = jam % 12 || 12;
-            currentTimeStr = `${String(jam).padStart(2, '0')}:${menit}:${detik} ${ampm}`;
-        } else {
-            currentTimeStr = `${String(jam).padStart(2, '0')}:${menit}:${detik} WIB`;
-        }
+            const ampm = jam >= 12 ? 'PM' : 'AM'; jam = jam % 12 || 12;
+            currentTimeStr = `${String(jam).padStart(2,'0')}:${menit}:${detik} ${ampm}`;
+        } else { currentTimeStr = `${String(jam).padStart(2,'0')}:${menit}:${detik} WIB`; }
         currentDateStr = `${namaHari}, ${tgl} ${namaBulan} ${tahun}`;
-
-        if (settings.showDate && settings.showTime) {
-            dateTimeEl.innerText = `${currentDateStr} ${currentTimeStr}`;
-        } else if (settings.showDate) {
-            dateTimeEl.innerText = currentDateStr;
-        } else if (settings.showTime) {
-            dateTimeEl.innerText = currentTimeStr;
-        } else {
-            dateTimeEl.innerText = '';
-        }
+        if (settings.showDate && settings.showTime) dateTimeEl.innerText = `${currentDateStr} ${currentTimeStr}`;
+        else if (settings.showDate) dateTimeEl.innerText = currentDateStr;
+        else if (settings.showTime) dateTimeEl.innerText = currentTimeStr;
+        else dateTimeEl.innerText = '';
     }
 
     updateDateTime();
     setInterval(updateDateTime, 1000);
 
     async function stopCurrentStream() {
-        if (currentStream) {
-            currentStream.getTracks().forEach(t => t.stop());
-            currentStream = null;
-        }
-        try {
-            video.pause();
-        } catch (e) {}
-        video.srcObject = null;
-        video.load();
+        if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+        try { video.pause(); } catch (e) {}
+        video.srcObject = null; video.load();
         await new Promise(r => setTimeout(r, 600));
     }
 
@@ -690,221 +291,177 @@
         btnBack.classList.toggle('active', mode === 'environment');
         btnFront.classList.toggle('active', mode === 'user');
         showStatus("Membuka kamera...", 1500);
-
         await stopCurrentStream();
-
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: { exact: mode },
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 },
-                    advanced: [{ focusMode: 'continuous' }]
-                },
+                video: { facingMode: { exact: mode }, width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] },
                 audio: false
             });
-            currentStream = stream;
-            video.srcObject = stream;
+            currentStream = stream; video.srcObject = stream;
             await video.play().catch(() => {});
             video.classList.toggle('mirror', mode === 'user');
             statusMsg.style.display = 'none';
             await new Promise(r => setTimeout(r, 800));
-        } catch (e) {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: { exact: mode },
-                        width: { ideal: 1920 },
-                        height: { ideal: 1080 }
-                    },
-                    audio: false
-                });
-                currentStream = stream;
-                video.srcObject = stream;
-                await video.play().catch(() => {});
-                video.classList.toggle('mirror', mode === 'user');
-                statusMsg.style.display = 'none';
-                await new Promise(r => setTimeout(r, 800));
-            } catch (e2) {
-                showStatus("Gagal membuka kamera: " + e2.message, 4000);
-            }
-        }
+        } catch (e) { showStatus("Gagal membuka kamera: " + e.message, 4000); }
     }
 
-    function extractDistrict(addr, displayName) {
-        let kec = addr.city_district || addr.suburb || addr.town || addr.municipality || addr.village || '';
-        if (!kec) {
-            const parts = (displayName || '').split(',').map(s => s.trim()).filter(Boolean);
-            for (const p of parts) {
-                const low = p.toLowerCase();
-                if (low.startsWith('kecamatan') || low.startsWith('kec.') || low.includes('kecamatan')) {
-                    kec = p;
-                    break;
-                }
-            }
-        }
-        return kec.replace(/^Kecamatan\s+/i, '').replace(/^Kec\.\s*/i, '').trim();
+    function cleanDistrict(s) {
+        return (s || '').replace(/^Kecamatan\s+/i, '').replace(/^Kec\.\s*/i, '').replace(/^Distrik\s+/i, '').trim();
     }
-
-    function extractRoad(addr) {
-        return (addr.road || addr.pedestrian || addr.residential || addr.footway || addr.street || '')
-            .replace(/^Jl\.?\s*/i, '')
-            .trim();
+    function extractRoadFromName(name) {
+        if (!name) return '';
+        const m = name.match(/^(?:Jalan|Jl\.?)\s+(.+)/i);
+        return m ? m[1].trim() : name.replace(/^Jl\.?\s*/i, '').trim();
     }
 
     async function queryOverpassRoad(lat, lon) {
-        try {
-            const query = `[out:json][timeout:10];way(around:40,${lat},${lon})["highway"]["name"];out tags center 5;`;
-            const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
-            const data = await res.json();
-            if (data && data.elements && data.elements.length > 0) {
-                for (const el of data.elements) {
-                    if (el.tags && el.tags.name) {
-                        return el.tags.name.replace(/^Jl\.?\s*/i, '').trim();
+        const now = Date.now();
+        if (now - lastOverpassTime < 12000) return '';
+        lastOverpassTime = now;
+
+        const mirrors = [
+            'https://overpass.kumi.systems/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter',
+            'https://overpass-api.de/api/interpreter'
+        ];
+                const radii = [30, 60, 120];
+
+        for (const r of radii) {
+            const query = `[out:json][timeout:10];way(around:${r},${lat},${lon})["highway"]["name"];out tags center 5;`;
+            for (const mirror of mirrors) {
+                try {
+                    const res = await fetch(mirror, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'Accept': 'application/json'
+                        },
+                        body: 'data=' + encodeURIComponent(query)
+                    });
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (data.elements && data.elements.length > 0) {
+                        for (const el of data.elements) {
+                            if (el.tags && el.tags.name) return extractRoadFromName(el.tags.name);
+                        }
                     }
-                }
+                } catch (e) {}
             }
-        } catch (e) {}
+        }
         return '';
     }
 
     async function geocodeLocation(lat, lon) {
-        let info = {
-            road: '',
-            house: '',
-            kecamatan: '',
-            kota: '',
-            provinsi: '',
-            postcode: '',
+        const info = {
+            road: '', house: '',
+            kelurahan: '', kecamatan: '',
+            kota: '', provinsi: '', postcode: '',
             displayName: ''
         };
 
         try {
-            const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=id&limit=1`);
+            const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lon},${lat}.json?access_token=${MAPBOX_TOKEN}&language=id&types=address,neighborhood,locality,district,place,region,postcode`;
+            const res = await fetch(url);
             const data = await res.json();
-            if (data && data.features && data.features.length > 0) {
-                const props = data.features[0].properties || {};
-                info.road = props.street || props.name || '';
-                info.house = props.housenumber || '';
-                info.kecamatan = props.district || props.city_district || props.locality || '';
-                info.kota = props.city || props.town || '';
-                info.provinsi = props.state || '';
-                info.postcode = props.postcode || '';
+            if (data.features && data.features.length > 0) {
+                const ctx = {};
+                data.features.forEach(f => {
+                    (f.context || []).forEach(c => {
+                        const key = c.id.split('.')[0];
+                        if (!ctx[key]) ctx[key] = c.text;
+                    });
+                    const key = f.place_type?.[0];
+                    if (key && !ctx[key]) ctx[key] = f.text;
+                });
+                const addrFeat = data.features.find(f => f.place_type?.includes('address'));
+                if (addrFeat) {
+                    info.road = (addrFeat.text || '').replace(/^Jl\.?\s*/i, '').trim();
+                    info.house = addrFeat.address || '';
+                }
+                info.kelurahan = ctx['neighborhood'] || '';
+                info.kecamatan = ctx['district'] || ctx['locality'] || '';
+                info.kota = ctx['place'] || '';
+                info.provinsi = ctx['region'] || '';
+                info.postcode = ctx['postcode'] || '';
+                info.displayName = data.features[0].place_name || '';
             }
         } catch (e) {}
 
         try {
-            const resN = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
-            const dataN = await resN.json();
-            if (dataN && dataN.display_name) {
-                const addr = dataN.address || {};
-                if (!info.road) info.road = extractRoad(addr);
-                if (!info.house) info.house = addr.house_number || '';
-                if (!info.kecamatan) info.kecamatan = extractDistrict(addr, dataN.display_name);
-                if (!info.kota) info.kota = addr.city || addr.town || addr.regency || addr.county || '';
-                if (!info.provinsi) info.provinsi = addr.state || '';
-                if (!info.postcode) info.postcode = addr.postcode || '';
-                info.displayName = dataN.display_name;
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
+            const data = await res.json();
+            if (data.address) {
+                const a = data.address;
+                if (!info.road) info.road = extractRoadFromName(a.road || a.pedestrian || a.residential || a.footway || '');
+                if (!info.house) info.house = a.house_number || '';
+                if (!info.kelurahan) info.kelurahan = a.village || a.suburb || a.neighbourhood || '';
+                if (!info.kecamatan) info.kecamatan = cleanDistrict(a.city_district || a.county || info.kelurahan);
+                if (!info.kota) info.kota = a.city || a.town || a.regency || '';
+                if (!info.provinsi) info.provinsi = a.state || '';
+                if (!info.postcode) info.postcode = a.postcode || '';
+                if (!info.displayName) info.displayName = data.display_name || '';
             }
         } catch (e) {}
 
-        if (!info.road) {
-            const overpassRoad = await queryOverpassRoad(lat, lon);
-            if (overpassRoad) info.road = overpassRoad;
-        }
-
-        if (!info.road || !info.kecamatan) {
-            try {
-                const res2 = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`);
-                const data2 = await res2.json();
-                const admin = data2.localityInfo?.administrative || [];
-                let street = data2.street || '';
-                if (!street && data2.locality && data2.locality.toLowerCase().includes('jalan')) {
-                    street = data2.locality;
-                }
-                const district = (admin.find(a => (a.description || '').toLowerCase().includes('kecamatan')) || admin[2] || {}).name || '';
-                const city = data2.city || (admin.find(a => (a.description || '').toLowerCase().includes('kota')) || {}).name || '';
-                const province = data2.principalSubdivision || '';
-
-                if (!info.road && street) info.road = street.replace(/^Jl\.?\s*/i, '');
-                if (!info.kecamatan && district) info.kecamatan = district.replace(/^Kecamatan\s+/i, '').trim();
-                if (!info.kota && city) info.kota = city;
-                if (!info.provinsi && province) info.provinsi = province;
-                if (!info.postcode && data2.postcode) info.postcode = data2.postcode;
-            } catch (e) {}
-        }
+        if (!info.road) info.road = await queryOverpassRoad(lat, lon);
 
         return info;
     }
 
     function renderLocationToUI(info) {
-        let titleParts = [];
+        const titleParts = [];
         if (info.kecamatan) titleParts.push(`Kecamatan ${info.kecamatan}`);
         if (info.kota) titleParts.push(info.kota);
         if (info.provinsi) titleParts.push(info.provinsi);
-
         locationTitle.innerText = titleParts.length ? titleParts.join(', ') + ', Indonesia' : 'Lokasi Tidak Diketahui';
 
         const addrParts = [];
-        if (info.road) {
-            addrParts.push(info.house ? `Jalan ${info.road} No. ${info.house}` : `Jalan ${info.road}`);
-        }
+        if (info.road) addrParts.push(info.house ? `Jalan ${info.road} No. ${info.house}` : `Jalan ${info.road}`);
+        if (info.kelurahan) addrParts.push(`Kelurahan ${info.kelurahan}`);
         if (info.kecamatan) addrParts.push(`Kecamatan ${info.kecamatan}`);
         if (info.kota) addrParts.push(info.kota);
         if (info.provinsi) addrParts.push(info.provinsi);
         if (info.postcode) addrParts.push(info.postcode);
 
-        if (addrParts.length) {
-            addressDetail.innerText = addrParts.join(', ') + ', Indonesia';
-        } else if (info.displayName) {
-            addressDetail.innerText = info.displayName;
-        }
+        addressDetail.innerText = addrParts.length
+            ? addrParts.join(', ') + ', Indonesia'
+            : (info.displayName || 'Alamat tidak tersedia');
     }
 
-    async function updateLocationData(lat, lon) {
-        currentLat = lat;
-        currentLon = lon;
-        coordinates.innerText = `Lat ${lat.toFixed(6)}° Long ${lon.toFixed(6)}°`;
-        map.setView([lat, lon], 18);
+    async function updateLocationData(lat, lon, accuracy) {
+        if (currentAccuracy !== null && accuracy > currentAccuracy + 5 && Math.abs(lat - currentLat) < 0.0005 && Math.abs(lon - currentLon) < 0.0005) return;
+        currentLat = lat; currentLon = lon; currentAccuracy = accuracy;
+        coordinates.innerText = `Lat ${lat.toFixed(6)}° Long ${lon.toFixed(6)}° (±${Math.round(accuracy)} m)`;
+        map.setView([lat, lon], 19);
         marker.setLatLng([lat, lon]);
-        map.invalidateSize();
+        accuracyBadge.style.display = 'block';
+        accuracyBadge.innerText = `Akurasi: ± ${Math.round(accuracy)} m`;
+        accuracyBadge.style.color = accuracy <= 15 ? '#4ade80' : accuracy <= 40 ? '#facc15' : '#f87171';
         await captureMapImage();
 
         if (lastGeocodeLat === null || Math.abs(lastGeocodeLat - lat) > 0.00005 || Math.abs(lastGeocodeLon - lon) > 0.00005) {
-            lastGeocodeLat = lat;
-            lastGeocodeLon = lon;
+            lastGeocodeLat = lat; lastGeocodeLon = lon;
             const info = await geocodeLocation(lat, lon);
-            lastGeocodeInfo = info;
             renderLocationToUI(info);
         }
     }
 
     function getFreshPosition() {
         return new Promise((resolve) => {
-            if (!navigator.geolocation) {
-                resolve(null);
-                return;
-            }
+            if (!navigator.geolocation) { resolve(null); return; }
             navigator.geolocation.getCurrentPosition(
                 (pos) => resolve(pos),
                 () => resolve(null),
-                { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         });
     }
 
     function getLocation() {
-        if (!navigator.geolocation) {
-            addressDetail.innerText = "Geolokasi tidak didukung.";
-            return;
-        }
-        if (locationWatchId !== null) {
-            navigator.geolocation.clearWatch(locationWatchId);
-        }
+        if (!navigator.geolocation) { addressDetail.innerText = "Geolokasi tidak didukung."; return; }
+        if (locationWatchId !== null) navigator.geolocation.clearWatch(locationWatchId);
         locationWatchId = navigator.geolocation.watchPosition(
-            async (position) => {
-                await updateLocationData(position.coords.latitude, position.coords.longitude);
-            },
+            (position) => updateLocationData(position.coords.latitude, position.coords.longitude, position.coords.accuracy || 0),
             (err) => {
                 let msg = "Izin lokasi ditolak: " + err.message;
                 if (err.code === 1) msg = "Izin lokasi ditolak. Aktifkan GPS & izinkan lokasi.";
@@ -921,55 +478,23 @@
         try {
             const blob = await (await fetch(dataUrl)).blob();
             if (navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: 'image/jpeg' })] })) {
-                await navigator.share({
-                    files: [new File([blob], filename, { type: 'image/jpeg' })],
-                    title: filename
-                });
+                await navigator.share({ files: [new File([blob], filename, { type: 'image/jpeg' })], title: filename });
                 return;
             }
         } catch (e) {}
-
-        try {
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
-            const iframeDoc = iframe.contentWindow.document;
-            const link = iframeDoc.createElement('a');
-            link.href = dataUrl;
-            link.download = filename;
-            iframeDoc.body.appendChild(link);
-            link.click();
-            setTimeout(() => {
-                document.body.removeChild(iframe);
-            }, 2000);
-            return;
-        } catch (e) {}
-
         const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        setTimeout(() => {
-            URL.revokeObjectURL(dataUrl);
-        }, 1000);
+        link.href = dataUrl; link.download = filename;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(dataUrl), 1000);
     }
 
     function measureLines(ctx, text, maxWidth) {
-        const words = text.split(' ');
-        const lines = [];
-        let line = '';
+        const words = text.split(' '); const lines = []; let line = '';
         for (let n = 0; n < words.length; n++) {
             const testLine = line + words[n] + ' ';
             const metrics = ctx.measureText(testLine);
-            if (metrics.width > maxWidth && n > 0) {
-                lines.push(line.trim());
-                line = words[n] + ' ';
-            } else {
-                line = testLine;
-            }
+            if (metrics.width > maxWidth && n > 0) { lines.push(line.trim()); line = words[n] + ' '; }
+            else { line = testLine; }
         }
         if (line.trim()) lines.push(line.trim());
         return lines;
@@ -977,45 +502,33 @@
 
     function drawLines(ctx, lines, x, y, lineHeight) {
         let currentY = y;
-        for (let i = 0; i < lines.length; i++) {
-            ctx.fillText(lines[i], x, currentY);
-            currentY += lineHeight;
-        }
+        for (let i = 0; i < lines.length; i++) { ctx.fillText(lines[i], x, currentY); currentY += lineHeight; }
         return currentY;
     }
 
     function enhanceImage(sourceCanvas) {
         const MAX_DIM = 1920;
-        let w = sourceCanvas.width;
-        let h = sourceCanvas.height;
+        let w = sourceCanvas.width, h = sourceCanvas.height;
         if (w > MAX_DIM || h > MAX_DIM) {
             const scale = Math.min(MAX_DIM / w, MAX_DIM / h);
-            w = Math.round(w * scale);
-            h = Math.round(h * scale);
-            const tmp = document.createElement('canvas');
-            tmp.width = w;
-            tmp.height = h;
+            w = Math.round(w * scale); h = Math.round(h * scale);
+            const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
             const tctx = tmp.getContext('2d');
-            tctx.imageSmoothingEnabled = true;
-            tctx.imageSmoothingQuality = 'high';
+            tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high';
             tctx.drawImage(sourceCanvas, 0, 0, w, h);
-            sourceCanvas.width = w;
-            sourceCanvas.height = h;
+            sourceCanvas.width = w; sourceCanvas.height = h;
             const sctx = sourceCanvas.getContext('2d');
             sctx.drawImage(tmp, 0, 0);
         }
-
         const ctx = sourceCanvas.getContext('2d');
         const sharpCanvas = document.createElement('canvas');
-        sharpCanvas.width = w;
-        sharpCanvas.height = h;
+        sharpCanvas.width = w; sharpCanvas.height = h;
         const s2ctx = sharpCanvas.getContext('2d');
         s2ctx.filter = 'contrast(1.06) saturate(1.10) brightness(1.02)';
         s2ctx.drawImage(sourceCanvas, 0, 0);
 
         const blurCanvas = document.createElement('canvas');
-        blurCanvas.width = w;
-        blurCanvas.height = h;
+        blurCanvas.width = w; blurCanvas.height = h;
         const bctx = blurCanvas.getContext('2d');
         bctx.filter = 'blur(1.5px)';
         bctx.drawImage(sharpCanvas, 0, 0);
@@ -1036,30 +549,23 @@
     }
 
     btnCapture.addEventListener('click', async () => {
-        if (!currentStream) {
-            showStatus("Kamera belum aktif.");
-            return;
-        }
+        if (!currentStream) { showStatus("Kamera belum aktif."); return; }
 
         showStatus("Mengambil titik lokasi terbaru...", 2000);
         const freshPos = await getFreshPosition();
         if (freshPos) {
             lastGeocodeLat = null;
             lastGeocodeLon = null;
-            await updateLocationData(freshPos.coords.latitude, freshPos.coords.longitude);
-        } else {
-            await captureMapImage();
+            await updateLocationData(freshPos.coords.latitude, freshPos.coords.longitude, freshPos.coords.accuracy || 0);
         }
 
         updateDateTime();
 
         const width = video.videoWidth;
         const height = video.videoHeight;
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width = width; canvas.height = height;
         const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 
         if (facingMode === 'user') {
             ctx.translate(width, 0);
@@ -1070,14 +576,12 @@
 
         enhanceImage(canvas);
 
-        const finalW = canvas.width;
-        const finalH = canvas.height;
-
+        const finalW = canvas.width, finalH = canvas.height;
         const boxWidth = finalW * 0.94;
         const boxX = (finalW - boxWidth) / 2;
         const pad = finalW * 0.018;
-        const mapSize = settings.showMap ? finalW * 0.22 : 0;
-        const textWidth = settings.showMap ? boxWidth - mapSize - pad * 3 : boxWidth - pad * 2;
+        const mapSize = finalW * 0.22;
+        const textWidth = boxWidth - mapSize - pad * 3;
 
         const titleFont = `bold ${finalW * 0.030}px Arial`;
         const bodyFont = `${finalW * 0.022}px Arial`;
@@ -1088,23 +592,16 @@
         ctx.font = titleFont;
         const titleLines = measureLines(ctx, locationTitle.innerText, textWidth);
         ctx.font = bodyFont;
-        const addrLines = settings.showAddress ? measureLines(ctx, addressDetail.innerText, textWidth) : [];
+        const addrLines = measureLines(ctx, addressDetail.innerText, textWidth);
         const coordLine = `Lat ${currentLat ? currentLat.toFixed(6) : '-'}° Long ${currentLon ? currentLon.toFixed(6) : '-'}°`;
 
         let dateTimeLine = '';
-        if (settings.showDate && settings.showTime) {
-            dateTimeLine = `${currentDateStr} ${currentTimeStr}`;
-        } else if (settings.showDate) {
-            dateTimeLine = currentDateStr;
-        } else if (settings.showTime) {
-            dateTimeLine = currentTimeStr;
-        }
+        if (settings.showDate && settings.showTime) dateTimeLine = `${currentDateStr} ${currentTimeStr}`;
+        else if (settings.showDate) dateTimeLine = currentDateStr;
+        else if (settings.showTime) dateTimeLine = currentTimeStr;
         const noteLine = settings.showNote ? settings.noteText : '';
 
-        let totalTextHeight = (titleLines.length * lineHeightTitle)
-            + (addrLines.length * lineHeightBody)
-            + lineHeightBody * 2;
-
+        let totalTextHeight = (titleLines.length * lineHeightTitle) + (addrLines.length * lineHeightBody) + lineHeightBody * 2;
         if (settings.showCoords) totalTextHeight += lineHeightBody;
         if (dateTimeLine) totalTextHeight += lineHeightBody;
         if (settings.showNote) totalTextHeight += lineHeightBody;
@@ -1112,36 +609,29 @@
         const boxHeight = Math.max(mapSize + pad * 2, totalTextHeight + pad * 2);
         const boxY = finalH - boxHeight - (finalH * 0.16);
 
-        ctx.fillStyle = 'rgba(15, 15, 15, 0.88)';
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 20);
-        ctx.fill();
+        ctx.fillStyle = 'rgba(15,15,15,0.88)';
+        ctx.beginPath(); ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 20); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-        ctx.lineWidth = Math.max(2, finalW * 0.0018);
-        ctx.stroke();
+        ctx.lineWidth = Math.max(2, finalW * 0.0018); ctx.stroke();
 
-        const mapX = boxX + pad;
-        const mapY = boxY + pad;
-
-        if (settings.showMap) {
-            if (mapTileImg) {
-                try {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.roundRect(mapX, mapY, mapSize, mapSize, 14);
-                    ctx.clip();
-                    ctx.drawImage(mapTileImg, mapX, mapY, mapSize, mapSize);
-                    ctx.restore();
-                } catch (e) {}
-            } else {
-                ctx.fillStyle = '#2a2a2a';
+        const mapX = boxX + pad, mapY = boxY + pad;
+        if (mapTileImg) {
+            try {
+                ctx.save();
                 ctx.beginPath();
                 ctx.roundRect(mapX, mapY, mapSize, mapSize, 14);
-                ctx.fill();
-            }
+                ctx.clip();
+                ctx.drawImage(mapTileImg, mapX, mapY, mapSize, mapSize);
+                ctx.restore();
+            } catch (e) {}
+        } else {
+            ctx.fillStyle = '#2a2a2a';
+            ctx.beginPath();
+            ctx.roundRect(mapX, mapY, mapSize, mapSize, 14);
+            ctx.fill();
         }
 
-        const textX = settings.showMap ? mapX + mapSize + pad : boxX + pad;
+        const textX = mapX + mapSize + pad;
         let currentY = boxY + pad + finalW * 0.026;
 
         ctx.fillStyle = '#ffffff';
@@ -1149,7 +639,7 @@
         currentY = drawLines(ctx, titleLines, textX, currentY, lineHeightTitle);
         currentY += lineHeightBody * 0.35;
 
-        if (settings.showAddress && addrLines.length > 0) {
+        if (addrLines.length > 0) {
             ctx.fillStyle = '#d0d0d0';
             ctx.font = bodyFont;
             currentY = drawLines(ctx, addrLines, textX, currentY, lineHeightBody);
@@ -1177,9 +667,7 @@
 
         const filename = `FOTO_${Date.now()}.jpg`;
         const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
-
         await autoSaveImage(dataUrl, filename);
-
         showStatus("✅ Foto tersimpan otomatis!", 2000);
     });
 
