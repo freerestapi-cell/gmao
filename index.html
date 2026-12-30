@@ -560,9 +560,9 @@
             const startTileX = Math.floor(leftPx / tileSize);
             const startTileY = Math.floor(topPx / tileSize);
             const endTileX = Math.floor((leftPx + mapSizePx / scaleFactor) / tileSize);
-                        const endTileY = Math.floor((topPx + mapSizePx / scaleFactor) / tileSize);
+            const endTileY = Math.floor((topPx + mapSizePx / scaleFactor) / tileSize);
 
-            const loadTile = (tx, ty) => new Promise((resolve) => {
+                        const loadTile = (tx, ty) => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
                 img.src = `https://mt1.google.com/vt/lyrs=m&x=${tx}&y=${ty}&z=${zoom}`;
@@ -736,7 +736,7 @@
         const road = addr.road || addr.pedestrian || addr.residential || addr.footway || '';
         const house = addr.house_number || '';
         if (road) {
-            parts.push(house ? `Jl. ${road.replace(/^Jl\.?\s*/i, '')} No. ${house}` : `Jl. ${road.replace(/^Jl\.?\s*/i, '')}`);
+            parts.push(house ? `Jalan ${road.replace(/^Jl\.?\s*/i, '')} No. ${house}` : `Jalan ${road.replace(/^Jl\.?\s*/i, '')}`);
         }
         const kel = addr.village || addr.suburb || addr.neighbourhood || addr.hamlet || '';
         const kec = addr.city_district || addr.county || '';
@@ -744,8 +744,8 @@
         const prov = addr.state || '';
         const pos = addr.postcode || '';
 
-        if (kel) parts.push(kel);
-        if (kec && kec.toLowerCase() !== kel.toLowerCase()) parts.push(`Kec. ${kec.replace(/^Kecamatan\s+/i, '')}`);
+        if (kel) parts.push(`Kelurahan ${kel}`);
+        if (kec && kec.toLowerCase() !== kel.toLowerCase()) parts.push(`Kecamatan ${kec.replace(/^Kecamatan\s+/i, '')}`);
         if (kota) parts.push(kota);
         if (prov) parts.push(prov);
         if (pos) parts.push(pos);
@@ -793,7 +793,7 @@
 
         const cleanedKec = kec.replace(/^Kecamatan\s+/i, '').replace(/^Kec\.\s*/i, '').trim();
         const resultParts = [];
-        if (cleanedKec) resultParts.push(`Kec. ${cleanedKec}`);
+        if (cleanedKec) resultParts.push(`Kecamatan ${cleanedKec}`);
         if (kota && !kota.toLowerCase().includes(cleanedKec.toLowerCase())) resultParts.push(kota);
         if (prov) resultParts.push(prov);
         return resultParts.join(', ');
