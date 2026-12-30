@@ -730,35 +730,10 @@
         }
     }
 
-    function buildSharelocAddress(addr, displayName) {
-        if (!addr) return displayName || "Alamat tidak tersedia";
-        const parts = [];
-        const road = addr.road || addr.pedestrian || addr.residential || addr.footway || '';
-        const house = addr.house_number || '';
-        if (road) {
-            parts.push(house ? `Jalan ${road.replace(/^Jl\.?\s*/i, '')} No. ${house}` : `Jalan ${road.replace(/^Jl\.?\s*/i, '')}`);
-        }
-        const kec = addr.city_district || addr.county || addr.suburb || addr.town || '';
-        const kota = addr.city || addr.town || addr.regency || '';
-        const prov = addr.state || '';
-        const pos = addr.postcode || '';
-
-        if (kec) parts.push(`Kecamatan ${kec.replace(/^Kecamatan\s+/i, '')}`);
-        if (kota) parts.push(kota);
-        if (prov) parts.push(prov);
-        if (pos) parts.push(pos);
-
-        if (parts.length >= 2) return parts.join(', ') + ', Indonesia';
-        return displayName || "Alamat tidak tersedia";
-    }
-
-    function formatRegionTitle(addr, displayName) {
-        const parts = (displayName || '').split(',').map(s => s.trim()).filter(Boolean);
+    function extractDistrict(addr, displayName) {
         let kec = addr.city_district || addr.suburb || addr.town || addr.municipality || addr.village || '';
-        let kota = addr.city || addr.county || addr.regency || '';
-        let prov = addr.state || '';
-
-        if (!kec || kec.toLowerCase() === kota.toLowerCase()) {
+        if (!kec) {
+            const parts = (displayName || '').split(',').map(s => s.trim()).filter(Boolean);
             for (const p of parts) {
                 const low = p.toLowerCase();
                 if (low.startsWith('kecamatan') || low.startsWith('kec.') || low.includes('kecamatan')) {
@@ -767,34 +742,87 @@
                 }
             }
         }
+        return kec.replace(/^Kecamatan\s+/i, '').replace(/^Kec\.\s*/i, '').trim();
+    }
 
-        if (!kec) {
-            const genericDistricts = [
-                'bumi waras', 'teluk betung', 'kedaton', 'sukabumi', 'kemiling',
-                'rajabasa', 'tanjung karang', 'way halim', 'langkapura', 'enggal',
-                'panjang', 'labuhan ratu', 'sukarame', 'tanjung senang', 'gedong tataan'
-            ];
-            for (const p of parts) {
-                const low = p.toLowerCase();
-                if (genericDistricts.some(d => low.includes(d))) {
-                    kec = p;
-                    break;
-                }
+    function extractRoad(addr) {
+        return (addr.road || addr.pedestrian || addr.residential || addr.footway || addr.street || '')
+            .replace(/^Jl\.?\s*/i, '')
+            .trim();
+    }
+
+    async function geocodeLocation(lat, lon) {
+        let info = {
+            road: '',
+            house: '',
+            kecamatan: '',
+            kota: '',
+            provinsi: '',
+            postcode: '',
+            displayName: ''
+        };
+
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
+            const data = await res.json();
+            if (data && data.display_name) {
+                const addr = data.address || {};
+                info.road = extractRoad(addr);
+                info.house = addr.house_number || '';
+                info.kecamatan = extractDistrict(addr, data.display_name);
+                info.kota = addr.city || addr.town || addr.regency || addr.county || '';
+                info.provinsi = addr.state || '';
+                info.postcode = addr.postcode || '';
+                info.displayName = data.display_name;
             }
+        } catch (e) {}
+
+        if (!info.road || !info.kecamatan) {
+            try {
+                const res2 = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`);
+                const data2 = await res2.json();
+                const admin = data2.localityInfo?.administrative || [];
+                let street = data2.street || '';
+                if (!street && data2.locality && data2.locality.toLowerCase().includes('jalan')) {
+                    street = data2.locality;
+                }
+                const district = (admin.find(a => (a.description || '').toLowerCase().includes('kecamatan')) || admin[2] || {}).name || '';
+                const city = data2.city || (admin.find(a => (a.description || '').toLowerCase().includes('kota')) || {}).name || '';
+                const province = data2.principalSubdivision || '';
+
+                if (!info.road && street) info.road = street.replace(/^Jl\.?\s*/i, '');
+                if (!info.kecamatan && district) info.kecamatan = district.replace(/^Kecamatan\s+/i, '').trim();
+                if (!info.kota && city) info.kota = city;
+                if (!info.provinsi && province) info.provinsi = province;
+                if (!info.postcode && data2.postcode) info.postcode = data2.postcode;
+            } catch (e) {}
         }
 
-        if (!kec && parts.length >= 3) {
-            kec = parts[1];
+        return info;
+    }
+
+    function renderLocationToUI(info) {
+        let titleParts = [];
+        if (info.kecamatan) titleParts.push(`Kecamatan ${info.kecamatan}`);
+        if (info.kota) titleParts.push(info.kota);
+        if (info.provinsi) titleParts.push(info.provinsi);
+
+        locationTitle.innerText = titleParts.length ? titleParts.join(', ') + ', Indonesia' : 'Lokasi Tidak Diketahui';
+
+        const addrParts = [];
+        if (info.road) {
+            addrParts.push(info.house ? `Jalan ${info.road} No. ${info.house}` : `Jalan ${info.road}`);
         }
+        if (info.kecamatan) addrParts.push(`Kecamatan ${info.kecamatan}`);
+        if (info.kota) addrParts.push(info.kota);
+        if (info.provinsi) addrParts.push(info.provinsi);
+        if (info.postcode) addrParts.push(info.postcode);
 
-        if (!kec) kec = kota || 'Lokasi';
-
-        const cleanedKec = kec.replace(/^Kecamatan\s+/i, '').replace(/^Kec\.\s*/i, '').trim();
-        const resultParts = [];
-        if (cleanedKec) resultParts.push(`Kecamatan ${cleanedKec}`);
-        if (kota && !kota.toLowerCase().includes(cleanedKec.toLowerCase())) resultParts.push(kota);
-        if (prov) resultParts.push(prov);
-        return resultParts.join(', ');
+        if (addrParts.length) {
+            addressDetail.innerText = addrParts.join(', ') + ', Indonesia';
+        } else if (info.displayName) {
+            addressDetail.innerText = info.displayName;
+        }
     }
 
     async function updateLocationData(lat, lon) {
@@ -806,22 +834,11 @@
         map.invalidateSize();
         await captureMapImage();
 
-        if (lastGeocodeLat === null || Math.abs(lastGeocodeLat - lat) > 0.0003 || Math.abs(lastGeocodeLon - lon) > 0.0003) {
+        if (lastGeocodeLat === null || Math.abs(lastGeocodeLat - lat) > 0.0002 || Math.abs(lastGeocodeLon - lon) > 0.0002) {
             lastGeocodeLat = lat;
             lastGeocodeLon = lon;
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
-                const data = await res.json();
-                if (data.display_name) {
-                    const addr = data.address || {};
-                    const title = formatRegionTitle(addr, data.display_name);
-                    const fullAddr = buildSharelocAddress(addr, data.display_name);
-                    locationTitle.innerText = `${title}, Indonesia`;
-                    addressDetail.innerText = fullAddr;
-                }
-            } catch (e) {
-                addressDetail.innerText = "Gagal memuat alamat.";
-            }
+            const info = await geocodeLocation(lat, lon);
+            renderLocationToUI(info);
         }
     }
 
@@ -990,6 +1007,8 @@
         showStatus("Mengambil titik lokasi terbaru...", 2000);
         const freshPos = await getFreshPosition();
         if (freshPos) {
+            lastGeocodeLat = null;
+            lastGeocodeLon = null;
             await updateLocationData(freshPos.coords.latitude, freshPos.coords.longitude);
         } else {
             await captureMapImage();
