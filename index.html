@@ -77,16 +77,16 @@
             justify-content: flex-start;
         }
         #location-title {
-            font-size: 12.5px;
+            font-size: 13.5px;
             font-weight: 700;
             color: #ffffff;
-            margin-bottom: 3px;
+            margin-bottom: 4px;
             line-height: 1.25;
             word-wrap: break-word;
             white-space: normal;
         }
         #address-detail {
-            font-size: 9.5px;
+            font-size: 10.5px;
             color: #c8c8c8;
             line-height: 1.3;
             margin-bottom: 3px;
@@ -94,7 +94,7 @@
             white-space: normal;
         }
         #coordinates {
-            font-size: 9.5px;
+            font-size: 10.5px;
             color: #c8c8c8;
             font-family: monospace;
             line-height: 1.25;
@@ -103,13 +103,13 @@
             white-space: normal;
         }
         #date-time {
-            font-size: 10px;
+            font-size: 11px;
             color: #e0e0e0;
             margin-bottom: 2px;
             line-height: 1.25;
         }
         #note {
-            font-size: 9px;
+            font-size: 10px;
             color: #a0a0a0;
             line-height: 1.2;
         }
@@ -738,14 +738,12 @@
         if (road) {
             parts.push(house ? `Jalan ${road.replace(/^Jl\.?\s*/i, '')} No. ${house}` : `Jalan ${road.replace(/^Jl\.?\s*/i, '')}`);
         }
-        const kel = addr.village || addr.suburb || addr.neighbourhood || addr.hamlet || '';
-        const kec = addr.city_district || addr.county || '';
+        const kec = addr.city_district || addr.county || addr.suburb || addr.town || '';
         const kota = addr.city || addr.town || addr.regency || '';
         const prov = addr.state || '';
         const pos = addr.postcode || '';
 
-        if (kel) parts.push(`Kelurahan ${kel}`);
-        if (kec && kec.toLowerCase() !== kel.toLowerCase()) parts.push(`Kecamatan ${kec.replace(/^Kecamatan\s+/i, '')}`);
+        if (kec) parts.push(`Kecamatan ${kec.replace(/^Kecamatan\s+/i, '')}`);
         if (kota) parts.push(kota);
         if (prov) parts.push(prov);
         if (pos) parts.push(pos);
@@ -1025,11 +1023,11 @@
         const mapSize = settings.showMap ? finalW * 0.22 : 0;
         const textWidth = settings.showMap ? boxWidth - mapSize - pad * 3 : boxWidth - pad * 2;
 
-        const titleFont = `bold ${finalW * 0.028}px Arial`;
-        const bodyFont = `${finalW * 0.020}px Arial`;
-        const coordFont = `${finalW * 0.020}px monospace`;
-        const lineHeightTitle = finalW * 0.033;
-        const lineHeightBody = finalW * 0.026;
+        const titleFont = `bold ${finalW * 0.030}px Arial`;
+        const bodyFont = `${finalW * 0.022}px Arial`;
+        const coordFont = `${finalW * 0.022}px monospace`;
+        const lineHeightTitle = finalW * 0.036;
+        const lineHeightBody = finalW * 0.029;
 
         ctx.font = titleFont;
         const titleLines = measureLines(ctx, locationTitle.innerText, textWidth);
@@ -1088,7 +1086,7 @@
         }
 
         const textX = settings.showMap ? mapX + mapSize + pad : boxX + pad;
-        let currentY = boxY + pad + finalW * 0.024;
+        let currentY = boxY + pad + finalW * 0.026;
 
         ctx.fillStyle = '#ffffff';
         ctx.font = titleFont;
@@ -1096,14 +1094,14 @@
         currentY += lineHeightBody * 0.35;
 
         if (settings.showAddress && addrLines.length > 0) {
-            ctx.fillStyle = '#c8c8c8';
+            ctx.fillStyle = '#d0d0d0';
             ctx.font = bodyFont;
             currentY = drawLines(ctx, addrLines, textX, currentY, lineHeightBody);
             currentY += lineHeightBody * 0.35;
         }
 
         if (settings.showCoords) {
-            ctx.fillStyle = '#c8c8c8';
+            ctx.fillStyle = '#d0d0d0';
             ctx.font = coordFont;
             ctx.fillText(coordLine, textX, currentY);
             currentY += lineHeightBody;
@@ -1111,13 +1109,13 @@
 
         if (dateTimeLine) {
             ctx.font = bodyFont;
-            ctx.fillStyle = '#e0e0e0';
+            ctx.fillStyle = '#e8e8e8';
             ctx.fillText(dateTimeLine, textX, currentY);
             currentY += lineHeightBody;
         }
 
         if (settings.showNote) {
-            ctx.fillStyle = '#a0a0a0';
+            ctx.fillStyle = '#b0b0b0';
             ctx.fillText(noteLine, textX, currentY);
         }
 
