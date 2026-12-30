@@ -60,7 +60,7 @@
             height: 122px;
             border-radius: 10px;
             overflow: hidden;
-            background: #e5e3df;
+            background: #2a2a2a;
             position: relative;
             border: 1px solid rgba(255,255,255,0.2);
         }
@@ -173,6 +173,29 @@
             z-index: 10;
             display: none;
         }
+        #tap-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            cursor: pointer;
+            text-align: center;
+            padding: 20px;
+        }
+        #tap-overlay h2 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+        #tap-overlay p {
+            font-size: 13px;
+            color: #cccccc;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body>
@@ -181,9 +204,14 @@
     <video id="video" autoplay playsinline muted></video>
     <div id="status-msg">Meminta izin kamera & lokasi...</div>
 
+    <div id="tap-overlay">
+        <h2>📸 Ketuk Layar untuk Memulai</h2>
+        <p>Aktifkan kamera & izin lokasi GPS</p>
+    </div>
+
     <div id="controls-top">
-        <button class="btn" id="btn-back">Kamera Belakang</button>
-        <button class="btn" id="btn-front">Kamera Depan</button>
+        <button class="btn" id="btn-back">📷 Kamera Belakang</button>
+        <button class="btn" id="btn-front">🤳 Kamera Depan</button>
     </div>
 
     <div id="controls-center">
@@ -218,6 +246,7 @@
     const btnBack = document.getElementById('btn-back');
     const btnFront = document.getElementById('btn-front');
     const btnCapture = document.getElementById('btn-capture');
+    const tapOverlay = document.getElementById('tap-overlay');
 
     let currentStream = null;
     let facingMode = 'environment';
@@ -235,7 +264,7 @@
         attributionControl: false
     }).setView([-5.4514, 105.2685], 18);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
         maxZoom: 19
     }).addTo(map);
 
@@ -266,7 +295,7 @@
             offCanvas.width = mapSizePx;
             offCanvas.height = mapSizePx;
             const octx = offCanvas.getContext('2d');
-            octx.fillStyle = '#1e1e1e';
+            octx.fillStyle = '#e5e3df';
             octx.fillRect(0, 0, mapSizePx, mapSizePx);
 
             const leftPx = centerPxX - mapSizePx / 2;
@@ -279,7 +308,7 @@
             const loadTile = (tx, ty) => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
-                img.src = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
+                img.src = `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/18/${tx}/${ty}@2x.png`.replace('{s}', ['a','b','c'][Math.floor(Math.random()*3)]);
                 img.onload = () => resolve({ tx, ty, img });
                 img.onerror = () => resolve(null);
             });
@@ -304,12 +333,12 @@
 
             octx.beginPath();
             octx.arc(pinX, pinY, 28, 0, Math.PI * 2);
-            octx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+            octx.fillStyle = 'rgba(234, 67, 53, 0.25)';
             octx.fill();
 
             octx.beginPath();
             octx.arc(pinX, pinY - 10, 14, 0, Math.PI * 2);
-            octx.fillStyle = '#ef4444';
+            octx.fillStyle = '#ea4335';
             octx.fill();
             octx.lineWidth = 4;
             octx.strokeStyle = '#ffffff';
@@ -320,7 +349,7 @@
             octx.lineTo(pinX, pinY + 16);
             octx.lineTo(pinX + 8, pinY - 2);
             octx.closePath();
-            octx.fillStyle = '#ef4444';
+            octx.fillStyle = '#ea4335';
             octx.fill();
 
             octx.beginPath();
@@ -394,7 +423,7 @@
         } catch (e) {}
         video.srcObject = null;
         video.load();
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 700));
     }
 
     async function tryStartCamera(constraints) {
@@ -428,9 +457,6 @@
         let started = false;
 
         const modes = [
-            { video: { facingMode: { exact: facingMode }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false },
-            { video: { facingMode: { exact: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-            { video: { facingMode: { exact: facingMode } }, audio: false },
             { video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
             { video: { facingMode: { ideal: facingMode } }, audio: false },
             { video: { facingMode: facingMode }, audio: false },
@@ -442,11 +468,46 @@
             if (started) break;
         }
 
+        if (started && facingMode === 'user') {
+            const track = currentStream.getVideoTracks()[0];
+            const settings = track ? track.getSettings() : {};
+            if (settings.facingMode && settings.facingMode !== 'user') {
+                await stopCurrentStream();
+                started = await tryStartCamera({ video: { facingMode: { exact: 'user' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+            }
+        }
+
         video.classList.toggle('mirror', facingMode === 'user');
         if (!started) {
             showStatus("Kamera " + (facingMode === 'user' ? "depan" : "belakang") + " tidak tersedia / sedang dipakai aplikasi lain.", 4000);
+        } else {
+            tapOverlay.style.display = 'none';
         }
         isSwitching = false;
+    }
+
+    function buildSharelocAddress(addr, displayName) {
+        if (!addr) return displayName || "Alamat tidak tersedia";
+        const parts = [];
+        const road = addr.road || addr.pedestrian || addr.residential || addr.footway || '';
+        const house = addr.house_number || '';
+        if (road) {
+            parts.push(house ? `Jl. ${road.replace(/^Jl\.?\s*/i, '')} No. ${house}` : `Jl. ${road.replace(/^Jl\.?\s*/i, '')}`);
+        }
+        const kel = addr.village || addr.suburb || addr.neighbourhood || addr.hamlet || '';
+        const kec = addr.city_district || addr.county || '';
+        const kota = addr.city || addr.town || addr.regency || '';
+        const prov = addr.state || '';
+        const pos = addr.postcode || '';
+
+        if (kel) parts.push(kel);
+        if (kec && kec.toLowerCase() !== kel.toLowerCase()) parts.push(`Kec. ${kec.replace(/^Kecamatan\s+/i, '')}`);
+        if (kota) parts.push(kota);
+        if (prov) parts.push(prov);
+        if (pos) parts.push(pos);
+
+        if (parts.length >= 2) return parts.join(', ') + ', Indonesia';
+        return displayName || "Alamat tidak tersedia";
     }
 
     function formatRegionTitle(addr, displayName) {
@@ -500,19 +561,21 @@
         coordinates.innerText = `Lat ${lat.toFixed(6)}° Long ${lon.toFixed(6)}°`;
         map.setView([lat, lon], 18);
         marker.setLatLng([lat, lon]);
+        map.invalidateSize();
         await captureMapImage();
 
         if (lastGeocodeLat === null || Math.abs(lastGeocodeLat - lat) > 0.0003 || Math.abs(lastGeocodeLon - lon) > 0.0003) {
             lastGeocodeLat = lat;
             lastGeocodeLon = lon;
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=id&addressdetails=1`);
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
                 const data = await res.json();
                 if (data.display_name) {
                     const addr = data.address || {};
                     const title = formatRegionTitle(addr, data.display_name);
-                    locationTitle.innerText = `${title}, Indonesia`;
-                    addressDetail.innerText = data.display_name;
+                    const fullAddr = buildSharelocAddress(addr, data.display_name);
+                                        locationTitle.innerText = `${title}, Indonesia`;
+                    addressDetail.innerText = fullAddr;
                 }
             } catch (e) {
                 addressDetail.innerText = "Gagal memuat alamat.";
@@ -572,7 +635,6 @@
         } catch (e) {}
 
         try {
-                    try {
             const iframe = document.createElement('iframe');
             iframe.style.display = 'none';
             document.body.appendChild(iframe);
@@ -628,63 +690,52 @@
     }
 
     function enhanceImage(sourceCanvas) {
-        const w = sourceCanvas.width;
-        const h = sourceCanvas.height;
+        const MAX_DIM = 1920;
+        let w = sourceCanvas.width;
+        let h = sourceCanvas.height;
+        if (w > MAX_DIM || h > MAX_DIM) {
+            const scale = Math.min(MAX_DIM / w, MAX_DIM / h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+            const tmp = document.createElement('canvas');
+            tmp.width = w;
+            tmp.height = h;
+            const tctx = tmp.getContext('2d');
+            tctx.imageSmoothingEnabled = true;
+            tctx.imageSmoothingQuality = 'high';
+            tctx.drawImage(sourceCanvas, 0, 0, w, h);
+            sourceCanvas.width = w;
+            sourceCanvas.height = h;
+            const sctx = sourceCanvas.getContext('2d');
+            sctx.drawImage(tmp, 0, 0);
+        }
+
         const ctx = sourceCanvas.getContext('2d');
-
-        const imageData = ctx.getImageData(0, 0, w, h);
-        const data = imageData.data;
-
-        let minR = 255, minG = 255, minB = 255;
-        let maxR = 0, maxG = 0, maxB = 0;
-
-        for (let i = 0; i < data.length; i += 4) {
-            const r = data[i], g = data[i + 1], b = data[i + 2];
-            if (r < minR) minR = r;
-            if (g < minG) minG = g;
-            if (b < minB) minB = b;
-            if (r > maxR) maxR = r;
-            if (g > maxG) maxG = g;
-            if (b > maxB) maxB = b;
-        }
-
-        const rangeR = Math.max(1, maxR - minR);
-        const rangeG = Math.max(1, maxG - minG);
-        const rangeB = Math.max(1, maxB - minB);
-
-        for (let i = 0; i < data.length; i += 4) {
-            data[i] = Math.min(255, Math.max(0, ((data[i] - minR) / rangeR) * 255));
-            data[i + 1] = Math.min(255, Math.max(0, ((data[i + 1] - minG) / rangeG) * 255));
-            data[i + 2] = Math.min(255, Math.max(0, ((data[i + 2] - minB) / rangeB) * 255));
-        }
-
-        ctx.putImageData(imageData, 0, 0);
-
         const sharpCanvas = document.createElement('canvas');
         sharpCanvas.width = w;
         sharpCanvas.height = h;
-        const sctx = sharpCanvas.getContext('2d');
-        sctx.filter = 'contrast(1.08) saturate(1.12) brightness(1.03)';
-        sctx.drawImage(sourceCanvas, 0, 0);
+        const s2ctx = sharpCanvas.getContext('2d');
+        s2ctx.filter = 'contrast(1.06) saturate(1.10) brightness(1.02)';
+        s2ctx.drawImage(sourceCanvas, 0, 0);
 
         const blurCanvas = document.createElement('canvas');
         blurCanvas.width = w;
         blurCanvas.height = h;
         const bctx = blurCanvas.getContext('2d');
-        bctx.filter = 'blur(2px)';
+        bctx.filter = 'blur(1.5px)';
         bctx.drawImage(sharpCanvas, 0, 0);
 
         ctx.globalCompositeOperation = 'source-over';
         ctx.drawImage(sharpCanvas, 0, 0);
 
         ctx.globalCompositeOperation = 'overlay';
-        ctx.globalAlpha = 0.35;
+        ctx.globalAlpha = 0.30;
         ctx.drawImage(blurCanvas, 0, 0);
 
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
 
-        ctx.filter = 'contrast(1.06) brightness(1.02) saturate(1.08)';
+        ctx.filter = 'contrast(1.04) brightness(1.01) saturate(1.06)';
         ctx.drawImage(sourceCanvas, 0, 0);
         ctx.filter = 'none';
     }
@@ -722,17 +773,20 @@
 
         enhanceImage(canvas);
 
-        const boxWidth = width * 0.94;
-        const boxX = (width - boxWidth) / 2;
-        const pad = width * 0.018;
-        const mapSize = width * 0.22;
+        const finalW = canvas.width;
+        const finalH = canvas.height;
+
+        const boxWidth = finalW * 0.94;
+        const boxX = (finalW - boxWidth) / 2;
+        const pad = finalW * 0.018;
+        const mapSize = finalW * 0.22;
         const textWidth = boxWidth - mapSize - pad * 3;
 
-        const titleFont = `bold ${width * 0.028}px Arial`;
-        const bodyFont = `${width * 0.020}px Arial`;
-        const coordFont = `${width * 0.020}px monospace`;
-        const lineHeightTitle = width * 0.033;
-        const lineHeightBody = width * 0.026;
+        const titleFont = `bold ${finalW * 0.028}px Arial`;
+        const bodyFont = `${finalW * 0.020}px Arial`;
+        const coordFont = `${finalW * 0.020}px monospace`;
+        const lineHeightTitle = finalW * 0.033;
+        const lineHeightBody = finalW * 0.026;
 
         ctx.font = titleFont;
         const titleLines = measureLines(ctx, locationTitle.innerText, textWidth);
@@ -748,14 +802,14 @@
             + lineHeightBody * 2;
 
         const boxHeight = Math.max(mapSize + pad * 2, totalTextHeight + pad * 2);
-        const boxY = height - boxHeight - (height * 0.16);
+        const boxY = finalH - boxHeight - (finalH * 0.16);
 
         ctx.fillStyle = 'rgba(15, 15, 15, 0.88)';
         ctx.beginPath();
         ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 20);
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-        ctx.lineWidth = Math.max(2, width * 0.0018);
+        ctx.lineWidth = Math.max(2, finalW * 0.0018);
         ctx.stroke();
 
         const mapX = boxX + pad;
@@ -778,7 +832,7 @@
         }
 
         const textX = mapX + mapSize + pad;
-        let currentY = boxY + pad + width * 0.024;
+        let currentY = boxY + pad + finalW * 0.024;
 
         ctx.fillStyle = '#ffffff';
         ctx.font = titleFont;
@@ -811,22 +865,36 @@
         showStatus("✅ Foto tersimpan otomatis!", 2000);
     });
 
-    btnBack.addEventListener('click', () => startCamera('environment'));
-    btnFront.addEventListener('click', () => startCamera('user'));
+    btnBack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startCamera('environment');
+    });
+    btnFront.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startCamera('user');
+    });
 
-    window.addEventListener('load', async () => {
-        checkPermissions();
-        await startCamera('environment');
+    tapOverlay.addEventListener('click', async () => {
+        tapOverlay.style.display = 'none';
+        await startCamera(facingMode);
         getLocation();
         updateDateTime();
         captureMapImage();
     });
 
+    window.addEventListener('load', () => {
+        checkPermissions();
+        updateDateTime();
+        setTimeout(() => {
+            map.invalidateSize();
+        }, 300);
+    });
+
     window.addEventListener('focus', async () => {
-        if (!currentStream) {
+        if (!currentStream && tapOverlay.style.display === 'none') {
             await startCamera(facingMode);
         }
-        if (locationWatchId === null) {
+        if (locationWatchId === null && tapOverlay.style.display === 'none') {
             getLocation();
         }
     });
