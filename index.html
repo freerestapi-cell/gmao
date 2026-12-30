@@ -769,14 +769,14 @@
         }
 
         if (!kec) {
-            const knownDistricts = [
+            const genericDistricts = [
                 'bumi waras', 'teluk betung', 'kedaton', 'sukabumi', 'kemiling',
                 'rajabasa', 'tanjung karang', 'way halim', 'langkapura', 'enggal',
                 'panjang', 'labuhan ratu', 'sukarame', 'tanjung senang', 'gedong tataan'
             ];
             for (const p of parts) {
                 const low = p.toLowerCase();
-                if (knownDistricts.some(d => low.includes(d))) {
+                if (genericDistricts.some(d => low.includes(d))) {
                     kec = p;
                     break;
                 }
