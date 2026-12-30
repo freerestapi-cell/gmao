@@ -173,44 +173,16 @@
             z-index: 10;
             display: none;
         }
-        #tap-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 50;
-            cursor: pointer;
-            text-align: center;
-            padding: 20px;
-        }
-        #tap-overlay h2 {
-            font-size: 18px;
-            margin-bottom: 10px;
-            color: #ffffff;
-        }
-        #tap-overlay p {
-            font-size: 13px;
-            color: #cccccc;
-            line-height: 1.5;
-        }
     </style>
 </head>
 <body>
 
 <div id="camera-container">
     <video id="video" autoplay playsinline muted></video>
-    <div id="status-msg">Meminta izin kamera & lokasi...</div>
-
-    <div id="tap-overlay">
-        <h2>📸 Ketuk Layar untuk Memulai</h2>
-        <p>Aktifkan kamera & izin lokasi GPS</p>
-    </div>
+    <div id="status-msg">Menyiapkan kamera & lokasi...</div>
 
     <div id="controls-top">
-        <button class="btn" id="btn-back">📷 Kamera Belakang</button>
+        <button class="btn active" id="btn-back">📷 Kamera Belakang</button>
         <button class="btn" id="btn-front">🤳 Kamera Depan</button>
     </div>
 
@@ -246,7 +218,6 @@
     const btnBack = document.getElementById('btn-back');
     const btnFront = document.getElementById('btn-front');
     const btnCapture = document.getElementById('btn-capture');
-    const tapOverlay = document.getElementById('tap-overlay');
 
     let currentStream = null;
     let facingMode = 'environment';
@@ -257,14 +228,13 @@
     let lastGeocodeLat = null;
     let lastGeocodeLon = null;
     let mapTileImg = null;
-    let isSwitching = false;
 
     const map = L.map('map', {
         zoomControl: false,
         attributionControl: false
     }).setView([-5.4514, 105.2685], 18);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19
     }).addTo(map);
 
@@ -285,7 +255,7 @@
         }
         try {
             const zoom = 18;
-            const tileSize = 512;
+            const tileSize = 256;
             const mapSizePx = 512;
             const { x: fx, y: fy } = latLonToTile(currentLat, currentLon, zoom);
             const centerPxX = fx * tileSize;
@@ -298,18 +268,18 @@
             octx.fillStyle = '#e5e3df';
             octx.fillRect(0, 0, mapSizePx, mapSizePx);
 
-            const leftPx = centerPxX - mapSizePx / 2;
-            const topPx = centerPxY - mapSizePx / 2;
+            const scaleFactor = 2;
+            const leftPx = centerPxX - (mapSizePx / scaleFactor) / 2;
+            const topPx = centerPxY - (mapSizePx / scaleFactor) / 2;
             const startTileX = Math.floor(leftPx / tileSize);
             const startTileY = Math.floor(topPx / tileSize);
-            const endTileX = Math.floor((leftPx + mapSizePx) / tileSize);
-            const endTileY = Math.floor((topPx + mapSizePx) / tileSize);
+            const endTileX = Math.floor((leftPx + mapSizePx / scaleFactor) / tileSize);
+            const endTileY = Math.floor((topPx + mapSizePx / scaleFactor) / tileSize);
 
             const loadTile = (tx, ty) => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
-                const sub = ['a','b','c'][Math.floor(Math.random()*3)];
-                img.src = `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/18/${tx}/${ty}@2x.png`;
+                img.src = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
                 img.onload = () => resolve({ tx, ty, img });
                 img.onerror = () => resolve(null);
             });
@@ -324,13 +294,13 @@
 
             for (const t of tiles) {
                 if (!t) continue;
-                const dx = t.tx * tileSize - leftPx;
-                const dy = t.ty * tileSize - topPx;
-                octx.drawImage(t.img, dx, dy, tileSize, tileSize);
+                const dx = (t.tx * tileSize - leftPx) * scaleFactor;
+                const dy = (t.ty * tileSize - topPx) * scaleFactor;
+                octx.drawImage(t.img, dx, dy, tileSize * scaleFactor, tileSize * scaleFactor);
             }
 
-            const pinX = centerPxX - leftPx;
-            const pinY = centerPxY - topPx;
+            const pinX = (centerPxX - leftPx) * scaleFactor;
+            const pinY = (centerPxY - topPx) * scaleFactor;
 
             octx.beginPath();
             octx.arc(pinX, pinY, 28, 0, Math.PI * 2);
@@ -372,29 +342,6 @@
         }
     }
 
-    function isLocalhost() {
-        return location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    }
-
-    function checkSecureContext() {
-        if (!window.isSecureContext && !isLocalhost()) {
-            showStatus("Kamera & lokasi butuh HTTPS atau localhost.", 6000);
-            return false;
-        }
-        return true;
-    }
-
-    async function checkPermissions() {
-        if (!navigator.permissions) return;
-        try {
-            const camPerm = await navigator.permissions.query({ name: 'camera' });
-            const geoPerm = await navigator.permissions.query({ name: 'geolocation' });
-            if (camPerm.state === 'denied' || geoPerm.state === 'denied') {
-                showStatus("Izin kamera/lokasi ditolak. Buka pengaturan browser untuk mengizinkan.", 5000);
-            }
-        } catch (e) {}
-    }
-
     function updateDateTime() {
         const now = new Date();
         const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -424,67 +371,53 @@
         } catch (e) {}
         video.srcObject = null;
         video.load();
-        await new Promise(r => setTimeout(r, 700));
-    }
-
-    async function tryStartCamera(constraints) {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia(constraints);
-            currentStream = stream;
-            video.srcObject = stream;
-            await video.play().catch(() => {});
-            statusMsg.style.display = 'none';
-            return true;
-        } catch (e) {
-            return false;
-        }
-    }
-
-    function updateButtonActive() {
-        btnBack.classList.toggle('active', facingMode === 'environment');
-        btnFront.classList.toggle('active', facingMode === 'user');
+        await new Promise(r => setTimeout(r, 600));
     }
 
     async function startCamera(mode) {
-        if (!checkSecureContext()) return;
-        if (isSwitching) return;
-        isSwitching = true;
         facingMode = mode;
-        updateButtonActive();
+        btnBack.classList.toggle('active', mode === 'environment');
+        btnFront.classList.toggle('active', mode === 'user');
         showStatus("Membuka kamera...", 1500);
 
         await stopCurrentStream();
 
-        let started = false;
-
-        const modes = [
-            { video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-            { video: { facingMode: { ideal: facingMode } }, audio: false },
-            { video: { facingMode: facingMode }, audio: false },
-            { video: true, audio: false }
-        ];
-
-        for (const c of modes) {
-            started = await tryStartCamera(c);
-            if (started) break;
-        }
-
-                if (started && facingMode === 'user') {
-            const track = currentStream.getVideoTracks()[0];
-            const settings = track ? track.getSettings() : {};
-            if (settings.facingMode && settings.facingMode !== 'user') {
-                await stopCurrentStream();
-                started = await tryStartCamera({ video: { facingMode: { exact: 'user' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { exact: mode },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 },
+                    advanced: [{ focusMode: 'continuous' }]
+                },
+                audio: false
+            });
+            currentStream = stream;
+            video.srcObject = stream;
+            await video.play().catch(() => {});
+            video.classList.toggle('mirror', mode === 'user');
+            statusMsg.style.display = 'none';
+            await new Promise(r => setTimeout(r, 800));
+        } catch (e) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { exact: mode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                });
+                currentStream = stream;
+                video.srcObject = stream;
+                await video.play().catch(() => {});
+                video.classList.toggle('mirror', mode === 'user');
+                statusMsg.style.display = 'none';
+                await new Promise(r => setTimeout(r, 800));
+            } catch (e2) {
+                showStatus("Gagal membuka kamera: " + e2.message, 4000);
             }
         }
-
-        video.classList.toggle('mirror', facingMode === 'user');
-        if (!started) {
-            showStatus("Kamera " + (facingMode === 'user' ? "depan" : "belakang") + " tidak tersedia / sedang dipakai aplikasi lain.", 4000);
-        } else {
-            tapOverlay.style.display = 'none';
-        }
-        isSwitching = false;
     }
 
     function buildSharelocAddress(addr, displayName) {
@@ -599,7 +532,6 @@
     }
 
     function getLocation() {
-        if (!checkSecureContext()) return;
         if (!navigator.geolocation) {
             addressDetail.innerText = "Geolokasi tidak didukung.";
             return;
@@ -628,7 +560,7 @@
             const blob = await (await fetch(dataUrl)).blob();
             if (navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: 'image/jpeg' })] })) {
                 await navigator.share({
-                    files: [new File([blob], filename, { type: 'image/jpeg' })],
+                                        files: [new File([blob], filename, { type: 'image/jpeg' })],
                     title: filename
                 });
                 return;
@@ -866,38 +798,14 @@
         showStatus("✅ Foto tersimpan otomatis!", 2000);
     });
 
-    btnBack.addEventListener('click', (e) => {
-        e.stopPropagation();
-        startCamera('environment');
-    });
-    btnFront.addEventListener('click', (e) => {
-        e.stopPropagation();
-        startCamera('user');
-    });
+    btnBack.addEventListener('click', () => startCamera('environment'));
+    btnFront.addEventListener('click', () => startCamera('user'));
 
-    tapOverlay.addEventListener('click', async () => {
-        tapOverlay.style.display = 'none';
-        await startCamera(facingMode);
+    window.addEventListener('load', async () => {
+        updateDateTime();
+        await startCamera('environment');
         getLocation();
-        updateDateTime();
-        captureMapImage();
-    });
-
-    window.addEventListener('load', () => {
-        checkPermissions();
-        updateDateTime();
-        setTimeout(() => {
-            map.invalidateSize();
-        }, 300);
-    });
-
-    window.addEventListener('focus', async () => {
-        if (!currentStream && tapOverlay.style.display === 'none') {
-            await startCamera(facingMode);
-        }
-        if (locationWatchId === null && tapOverlay.style.display === 'none') {
-            getLocation();
-        }
+        setTimeout(() => map.invalidateSize(), 300);
     });
 </script>
 </body>
