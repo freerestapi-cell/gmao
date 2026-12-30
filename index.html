@@ -308,7 +308,8 @@
             const loadTile = (tx, ty) => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
-                img.src = `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/18/${tx}/${ty}@2x.png`.replace('{s}', ['a','b','c'][Math.floor(Math.random()*3)]);
+                const sub = ['a','b','c'][Math.floor(Math.random()*3)];
+                img.src = `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/18/${tx}/${ty}@2x.png`;
                 img.onload = () => resolve({ tx, ty, img });
                 img.onerror = () => resolve(null);
             });
@@ -468,7 +469,7 @@
             if (started) break;
         }
 
-        if (started && facingMode === 'user') {
+                if (started && facingMode === 'user') {
             const track = currentStream.getVideoTracks()[0];
             const settings = track ? track.getSettings() : {};
             if (settings.facingMode && settings.facingMode !== 'user') {
@@ -574,7 +575,7 @@
                     const addr = data.address || {};
                     const title = formatRegionTitle(addr, data.display_name);
                     const fullAddr = buildSharelocAddress(addr, data.display_name);
-                                        locationTitle.innerText = `${title}, Indonesia`;
+                    locationTitle.innerText = `${title}, Indonesia`;
                     addressDetail.innerText = fullAddr;
                 }
             } catch (e) {
