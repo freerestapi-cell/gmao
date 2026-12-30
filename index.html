@@ -386,6 +386,7 @@
     let lastGeocodeLat = null;
     let lastGeocodeLon = null;
     let mapTileImg = null;
+    let lastGeocodeInfo = null;
 
     let settings = {
         showTime: true,
@@ -562,7 +563,7 @@
             const endTileX = Math.floor((leftPx + mapSizePx / scaleFactor) / tileSize);
             const endTileY = Math.floor((topPx + mapSizePx / scaleFactor) / tileSize);
 
-                        const loadTile = (tx, ty) => new Promise((resolve) => {
+            const loadTile = (tx, ty) => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
                 img.src = `https://mt1.google.com/vt/lyrs=m&x=${tx}&y=${ty}&z=${zoom}`;
@@ -751,6 +752,22 @@
             .trim();
     }
 
+    async function queryOverpassRoad(lat, lon) {
+        try {
+            const query = `[out:json][timeout:10];way(around:40,${lat},${lon})["highway"]["name"];out tags center 5;`;
+            const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
+            const data = await res.json();
+            if (data && data.elements && data.elements.length > 0) {
+                for (const el of data.elements) {
+                    if (el.tags && el.tags.name) {
+                        return el.tags.name.replace(/^Jl\.?\s*/i, '').trim();
+                    }
+                }
+            }
+        } catch (e) {}
+        return '';
+    }
+
     async function geocodeLocation(lat, lon) {
         let info = {
             road: '',
@@ -763,19 +780,38 @@
         };
 
         try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
+            const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=id&limit=1`);
             const data = await res.json();
-            if (data && data.display_name) {
-                const addr = data.address || {};
-                info.road = extractRoad(addr);
-                info.house = addr.house_number || '';
-                info.kecamatan = extractDistrict(addr, data.display_name);
-                info.kota = addr.city || addr.town || addr.regency || addr.county || '';
-                info.provinsi = addr.state || '';
-                info.postcode = addr.postcode || '';
-                info.displayName = data.display_name;
+            if (data && data.features && data.features.length > 0) {
+                const props = data.features[0].properties || {};
+                info.road = props.street || props.name || '';
+                info.house = props.housenumber || '';
+                info.kecamatan = props.district || props.city_district || props.locality || '';
+                info.kota = props.city || props.town || '';
+                info.provinsi = props.state || '';
+                info.postcode = props.postcode || '';
             }
         } catch (e) {}
+
+        try {
+            const resN = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=id`);
+            const dataN = await resN.json();
+            if (dataN && dataN.display_name) {
+                const addr = dataN.address || {};
+                if (!info.road) info.road = extractRoad(addr);
+                if (!info.house) info.house = addr.house_number || '';
+                if (!info.kecamatan) info.kecamatan = extractDistrict(addr, dataN.display_name);
+                if (!info.kota) info.kota = addr.city || addr.town || addr.regency || addr.county || '';
+                if (!info.provinsi) info.provinsi = addr.state || '';
+                if (!info.postcode) info.postcode = addr.postcode || '';
+                info.displayName = dataN.display_name;
+            }
+        } catch (e) {}
+
+        if (!info.road) {
+            const overpassRoad = await queryOverpassRoad(lat, lon);
+            if (overpassRoad) info.road = overpassRoad;
+        }
 
         if (!info.road || !info.kecamatan) {
             try {
@@ -834,10 +870,11 @@
         map.invalidateSize();
         await captureMapImage();
 
-        if (lastGeocodeLat === null || Math.abs(lastGeocodeLat - lat) > 0.0002 || Math.abs(lastGeocodeLon - lon) > 0.0002) {
+        if (lastGeocodeLat === null || Math.abs(lastGeocodeLat - lat) > 0.00005 || Math.abs(lastGeocodeLon - lon) > 0.00005) {
             lastGeocodeLat = lat;
             lastGeocodeLon = lon;
             const info = await geocodeLocation(lat, lon);
+            lastGeocodeInfo = info;
             renderLocationToUI(info);
         }
     }
